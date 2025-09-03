@@ -1,0 +1,7 @@
+__pycache__
+teachers_day.db
+node_modules
+be
+.next
+
+.env

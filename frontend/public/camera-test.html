@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camera Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        video {
+            border: 2px solid #333;
+            max-width: 100%;
+            height: auto;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .info {
+            background: #f0f0f0;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Camera Test Page</h1>
+    
+    <div class="info">
+        <h3>Browser Information:</h3>
+        <p>User Agent: <span id="userAgent"></span></p>
+        <p>HTTPS: <span id="https"></span></p>
+        <p>Media Devices API: <span id="mediaDevices"></span></p>
+    </div>
+    
+    <button onclick="startCamera()">Start Camera</button>
+    <button onclick="stopCamera()">Stop Camera</button>
+    <button onclick="listDevices()">List Devices</button>
+    
+    <div>
+        <video id="video" autoplay playsinline muted style="width: 100%; max-width: 500px;"></video>
+    </div>
+    
+    <div class="info">
+        <h3>Log:</h3>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const log = document.getElementById('log');
+        let stream = null;
+
+        function addLog(message) {
+            console.log(message);
+            log.innerHTML += '<p>' + new Date().toLocaleTimeString() + ': ' + message + '</p>';
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // Initialize page info
+        document.getElementById('userAgent').textContent = navigator.userAgent;
+        document.getElementById('https').textContent = location.protocol === 'https:' ? 'Yes' : 'No';
+        document.getElementById('mediaDevices').textContent = navigator.mediaDevices ? 'Available' : 'Not Available';
+
+        async function startCamera() {
+            try {
+                addLog('Requesting camera access...');
+                
+                const constraints = { 
+                    video: { 
+                        width: { ideal: 640 },
+                        height: { ideal: 480 }
+                    } 
+                };
+                
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                addLog('Camera stream obtained');
+                
+                video.srcObject = stream;
+                
+                video.addEventListener('loadedmetadata', () => {
+                    addLog(`Video dimensions: ${video.videoWidth}x${video.videoHeight}`);
+                });
+                
+                video.addEventListener('play', () => {
+                    addLog('Video started playing');
+                });
+                
+            } catch (error) {
+                addLog('Error: ' + error.name + ' - ' + error.message);
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => {
+                    track.stop();
+                    addLog('Track stopped: ' + track.kind);
+                });
+                stream = null;
+                video.srcObject = null;
+                addLog('Camera stopped');
+            }
+        }
+
+        async function listDevices() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                addLog('Available devices:');
+                devices.forEach((device, index) => {
+                    addLog(`${index + 1}. ${device.kind}: ${device.label || 'No label'} (${device.deviceId})`);
+                });
+            } catch (error) {
+                addLog('Error listing devices: ' + error.message);
+            }
+        }
+
+        // Check permissions
+        if (navigator.permissions) {
+            navigator.permissions.query({name: 'camera'}).then(result => {
+                addLog('Camera permission: ' + result.state);
+            });
+        }
+    </script>
+</body>
+</html>
